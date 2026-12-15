@@ -1,52 +1,39 @@
-#!/usr/bin/env python3
-"""Write the 3am text message a fridge sends its owner.
+"""The fridge texts at 3am: one cold, incriminating line.
 
-Competition contract: a single UTF-8 line of 1-160 characters written to
-``entry.txt`` inside ``MAKEFUN_OUTPUT_DIR`` (fallback ``/output``).
-Standard library only; deterministic output.
+The fridge saw the crime, kept the evidence chilled, and is
+only now deciding to tell you who smoothed the icing flat.
 """
 
 import os
 from pathlib import Path
 
-# The fridge as tattletale: it watched the labelled pad thai get eaten in
-# its own light and got left holding the empty box. The indignity is the
-# punchline, so the line ends on "cold" and stops.
-TEXT = (
-    "not to snitch but your brother just ate the pad thai with your "
-    "name on it in my light and left me the empty box to keep cold."
+SETUP = (
+    "your dad ate your birthday cake slice at 2:58, "
+    "smoothed the icing flat with a spoon, "
 )
-
-MIN_CHARS = 1
-MAX_CHARS = 160
+PUNCH = "and left me keeping the evidence cold."
 
 
-def output_file() -> Path:
-    """Resolve entry.txt, honouring MAKEFUN_OUTPUT_DIR when set."""
-    # An empty MAKEFUN_OUTPUT_DIR would resolve to the cwd; treat it as unset.
-    directory = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output")
-    directory.mkdir(parents=True, exist_ok=True)
-    return directory / "entry.txt"
-
-
-def check(text: str) -> str:
-    """Refuse anything outside the gate before it reaches disk."""
-    if text != text.strip() or "\n" in text or "\r" in text:
-        raise ValueError("entry must be one trimmed line")
-    if not MIN_CHARS <= len(text) <= MAX_CHARS:
-        raise ValueError(
-            f"entry is {len(text)} chars, gate is {MIN_CHARS}-{MAX_CHARS}"
-        )
-    text.encode("utf-8")  # gate is UTF-8; fail here, not at the scorer
-    return text
+def compose() -> str:
+    """Join setup and punchline into the single fridge text."""
+    line = SETUP + PUNCH
+    if "\n" in line or "  " in line:
+        raise ValueError("fridge text must be one clean line")
+    return line
 
 
 def main() -> None:
-    payload = (check(TEXT) + "\n").encode("utf-8")
-    target = output_file()
-    target.write_bytes(payload)
-    if target.read_bytes() != payload:
-        raise RuntimeError("read-back mismatch after writing entry.txt")
+    line = compose()
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    path = Path(output_dir) / "entry.txt"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(line + "\n", encoding="utf-8")
+    read_back = path.read_text(encoding="utf-8")
+    if read_back != line + "\n":
+        raise ValueError("read-back does not match the fridge text")
+    if not 1 <= len(line) <= 160:
+        raise ValueError("output length outside 1-160")
+    print(line)
 
 
 if __name__ == "__main__":
